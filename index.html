@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>SOUNDWAVE | Premium Music Player</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="premium-player">
+    <div class="player-header">
+        <div class="logo-area">
+            <div class="logo-icon">🎧</div>
+            <div class="logo-text">SOUNDWAVE</div>
+        </div>
+        <div class="playlist-badge" id="trackCounter">✨ TRACK 1/4</div>
+    </div>
+
+    <div class="album-art">
+        <div class="album-art-inner">
+            <div class="track-image" id="albumCoverImg">
+                <img id="trackCover" src="https://picsum.photos/id/104/300/300" alt="album cover">
+            </div>
+            <div class="music-visualizer" id="visualizer">
+                <div class="visualizer-bar"></div>
+                <div class="visualizer-bar"></div>
+                <div class="visualizer-bar"></div>
+                <div class="visualizer-bar"></div>
+                <div class="visualizer-bar"></div>
+                <div class="visualizer-bar"></div>
+                <div class="visualizer-bar"></div>
+            </div>
+            <div class="track-details">
+                <div class="song-title-main" id="premiumSongTitle">Midnight Waves</div>
+                <div class="artist-name" id="premiumArtist">✨ Luna Echo</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="progress-area">
+        <div class="time-row">
+            <span id="currentTimeEl">0:00</span>
+            <span id="durationEl">0:00</span>
+        </div>
+        <div class="progress-track" id="progressBarTrack">
+            <div class="progress-fill-premium" id="progressFillElite"></div>
+        </div>
+    </div>
+
+    <div class="control-buttons">
+        <button class="action-btn" id="prevPremiumBtn" aria-label="Previous">⏮</button>
+        <button class="action-btn play-main" id="playPremiumBtn" aria-label="Play/Pause">▶</button>
+        <button class="action-btn" id="nextPremiumBtn" aria-label="Next">⏭</button>
+    </div>
+
+    <div class="volume-panel">
+        <span class="volume-icon">🔊</span>
+        <input type="range" id="premiumVolume" class="volume-range" min="0" max="1" step="0.01" value="0.75">
+        <span class="volume-icon" style="font-size:0.75rem;">⚡</span>
+    </div>
+
+    <!-- PLAYLIST SECTION - Centered Title -->
+    <div class="playlist-section">
+        <div class="playlist-header" id="playlistHeader">
+            <div class="playlist-title">📀  PLAYLIST • 4 TRACKS  📀</div>
+            <div class="playlist-toggle-icon" id="toggleIcon">▼</div>
+        </div>
+        <div class="playlist-items-container" id="playlistContainer">
+            <div class="playlist-items" id="playlistItems"></div>
+        </div>
+    </div>
+
+    
+</div>
+
+<script>
+    // ---------- PREMIUM PLAYLIST (4 tracks) ----------
+    const premiumPlaylist = [
+        { 
+            title: "Midnight Waves", 
+            artist: "Luna Echo", 
+            src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3", 
+            durationHint: 210, 
+            cover: "https://picsum.photos/id/104/300/300"
+        },
+        { 
+            title: "Neon Lights", 
+            artist: "Arctic Pulse", 
+            src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3", 
+            durationHint: 195, 
+            cover: "https://picsum.photos/id/106/300/300"
+        },
+        { 
+            title: "Golden Hour", 
+            artist: "Theo Valley", 
+            src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3", 
+            durationHint: 228, 
+            cover: "https://picsum.photos/id/127/300/300"
+        },
+        { 
+            title: "Stellar Dreams", 
+            artist: "Orbit Blue", 
+            src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3", 
+            durationHint: 182, 
+            cover: "https://picsum.photos/id/29/300/300"
+        }
+    ];
+
+    // DOM elements
+    const audioElement = new Audio();
+    audioElement.preload = "metadata";
+    
+    const playBtn = document.getElementById('playPremiumBtn');
+    const prevBtn = document.getElementById('prevPremiumBtn');
+    const nextBtn = document.getElementById('nextPremiumBtn');
+    const volumeControl = document.getElementById('premiumVolume');
+    const progressTrack = document.getElementById('progressBarTrack');
+    const progressFill = document.getElementById('progressFillElite');
+    const currentSpan = document.getElementById('currentTimeEl');
+    const durationSpan = document.getElementById('durationEl');
+    const songTitleSpan = document.getElementById('premiumSongTitle');
+    const artistSpan = document.getElementById('premiumArtist');
+    const trackCounterSpan = document.getElementById('trackCounter');
+    const trackCoverImg = document.getElementById('trackCover');
+    const playlistItemsDiv = document.getElementById('playlistItems');
+    const playlistHeader = document.getElementById('playlistHeader');
+    const playlistContainer = document.getElementById('playlistContainer');
+    const toggleIcon = document.getElementById('toggleIcon');
+    const visualizerBars = document.querySelectorAll('.visualizer-bar');
+    
+    let currentTrackIdx = 0;
+    let isMusicPlaying = false;
+    let progressInterval = null;
+    let isPlaylistOpen = false;
+    
+    function formatDuration(sec) {
+        if (isNaN(sec) || !isFinite(sec) || sec === undefined) return "0:00";
+        const mins = Math.floor(sec / 60);
+        const seconds = Math.floor(sec % 60);
+        return `${mins}:${seconds < 10 ? '0' + seconds : seconds}`;
+    }
+    
+    function updateTrackUI() {
+        const track = premiumPlaylist[currentTrackIdx];
+        songTitleSpan.innerText = track.title;
+        artistSpan.innerText = `🎤 ${track.artist}`;
+        trackCounterSpan.innerText = `✨ TRACK ${currentTrackIdx+1}/${premiumPlaylist.length}`;
+        trackCoverImg.src = track.cover;
+        trackCoverImg.alt = `${track.title} cover`;
+        
+        const allPlaylistItems = document.querySelectorAll('.playlist-item');
+        allPlaylistItems.forEach((item, idx) => {
+            if (idx === currentTrackIdx) {
+                item.classList.add('active');
+            } else {
+                item.classList.remove('active');
+            }
+        });
+    }
+    
+    function loadPremiumTrack(index, autoPlay = true) {
+        if (index < 0) index = premiumPlaylist.length - 1;
+        if (index >= premiumPlaylist.length) index = 0;
+        currentTrackIdx = index;
+        const track = premiumPlaylist[currentTrackIdx];
+        
+        audioElement.src = track.src;
+        updateTrackUI();
+        
+        progressFill.style.width = '0%';
+        currentSpan.innerText = '0:00';
+        
+        if (audioElement.duration && !isNaN(audioElement.duration)) {
+            durationSpan.innerText = formatDuration(audioElement.duration);
+        } else {
+            durationSpan.innerText = formatDuration(track.durationHint);
+        }
+        
+        if (autoPlay) {
+            audioElement.play().then(() => {
+                isMusicPlaying = true;
+                updatePlayButtonUI();
+                startProgressUpdater();
+            }).catch(e => {
+                console.warn("Playback error:", e);
+                isMusicPlaying = false;
+                updatePlayButtonUI();
+                stopVisualizerAnimation(false);
+            });
+        } else {
+            if (isMusicPlaying) {
+                audioElement.play().catch(e => {
+                    isMusicPlaying = false;
+                    updatePlayButtonUI();
+                });
+            }
+            if (!isMusicPlaying) {
+                stopVisualizerAnimation(false);
+            } else {
+                startVisualizerAnimation(true);
+            }
+        }
+    }
+    
+    function startVisualizerAnimation(active) {
+        visualizerBars.forEach(bar => {
+            bar.style.animationPlayState = active ? 'running' : 'paused';
+        });
+    }
+    
+    function stopVisualizerAnimation(paused) {
+        visualizerBars.forEach(bar => {
+            bar.style.animationPlayState = paused ? 'paused' : 'running';
+        });
+    }
+    
+    function updatePlayButtonUI() {
+        if (isMusicPlaying) {
+            playBtn.innerHTML = '⏸';
+            playBtn.setAttribute('aria-label', 'Pause');
+            startVisualizerAnimation(true);
+        } else {
+            playBtn.innerHTML = '▶';
+            playBtn.setAttribute('aria-label', 'Play');
+            startVisualizerAnimation(false);
+        }
+    }
+    
+    function startProgressUpdater() {
+        if (progressInterval) clearInterval(progressInterval);
+        progressInterval = setInterval(() => {
+            if (!isMusicPlaying && audioElement.paused) {
+                if (audioElement.duration && !isNaN(audioElement.duration) && audioElement.duration > 0) {
+                    const percent = (audioElement.currentTime / audioElement.duration) * 100;
+                    progressFill.style.width = `${percent}%`;
+                    currentSpan.innerText = formatDuration(audioElement.currentTime);
+                }
+                return;
+            }
+            if (audioElement.duration && !isNaN(audioElement.duration) && isFinite(audioElement.duration) && audioElement.duration > 0) {
+                const percent = (audioElement.currentTime / audioElement.duration) * 100;
+                progressFill.style.width = `${percent}%`;
+                currentSpan.innerText = formatDuration(audioElement.currentTime);
+                durationSpan.innerText = formatDuration(audioElement.duration);
+            } else {
+                const fallbackTrack = premiumPlaylist[currentTrackIdx];
+                if (fallbackTrack && fallbackTrack.durationHint) {
+                    let ratio = audioElement.currentTime / fallbackTrack.durationHint;
+                    if (isNaN(ratio)) ratio = 0;
+                    progressFill.style.width = `${ratio * 100}%`;
+                    currentSpan.innerText = formatDuration(audioElement.currentTime);
+                }
+            }
+            
+            if (audioElement.duration && audioElement.currentTime >= audioElement.duration - 0.3 && audioElement.duration > 0) {
+                nextTrackPremium();
+            }
+        }, 200);
+    }
+    
+    function togglePlayPremium() {
+        if (isMusicPlaying) {
+            audioElement.pause();
+            isMusicPlaying = false;
+            updatePlayButtonUI();
+        } else {
+            audioElement.play().then(() => {
+                isMusicPlaying = true;
+                updatePlayButtonUI();
+                startProgressUpdater();
+            }).catch(err => {
+                console.error("Playback error:", err);
+                alert("⚠️ Click play again");
+                isMusicPlaying = false;
+                updatePlayButtonUI();
+            });
+        }
+    }
+    
+    function nextTrackPremium() {
+        if (progressInterval) clearInterval(progressInterval);
+        progressInterval = null;
+        const wasPlaying = isMusicPlaying;
+        audioElement.pause();
+        isMusicPlaying = false;
+        let newIdx = currentTrackIdx + 1;
+        if (newIdx >= premiumPlaylist.length) newIdx = 0;
+        currentTrackIdx = newIdx;
+        loadPremiumTrack(currentTrackIdx, wasPlaying);
+        if (!wasPlaying) {
+            updatePlayButtonUI();
+            startProgressUpdater();
+        }
+    }
+    
+    function prevTrackPremium() {
+        if (progressInterval) clearInterval(progressInterval);
+        progressInterval = null;
+        const wasPlaying = isMusicPlaying;
+        audioElement.pause();
+        isMusicPlaying = false;
+        let newIdx = currentTrackIdx - 1;
+        if (newIdx < 0) newIdx = premiumPlaylist.length - 1;
+        currentTrackIdx = newIdx;
+        loadPremiumTrack(currentTrackIdx, wasPlaying);
+        if (!wasPlaying) {
+            updatePlayButtonUI();
+            startProgressUpdater();
+        }
+    }
+    
+    function setPremiumVolume(value) {
+        audioElement.volume = parseFloat(value);
+        volumeControl.value = value;
+    }
+    
+    function seekPremiumTrack(e) {
+        const rect = progressTrack.getBoundingClientRect();
+        let clickX = e.clientX - rect.left;
+        let width = rect.width;
+        let percent = clickX / width;
+        if (percent < 0) percent = 0;
+        if (percent > 1) percent = 1;
+        
+        if (audioElement.duration && !isNaN(audioElement.duration) && isFinite(audioElement.duration) && audioElement.duration > 0) {
+            audioElement.currentTime = percent * audioElement.duration;
+        } else {
+            const fallback = premiumPlaylist[currentTrackIdx];
+            if (fallback && fallback.durationHint) {
+                audioElement.currentTime = percent * fallback.durationHint;
+            }
+        }
+        progressFill.style.width = `${percent * 100}%`;
+        if (!isMusicPlaying) {
+            currentSpan.innerText = formatDuration(audioElement.currentTime);
+        }
+    }
+    
+    function onMetadataReady() {
+        if (audioElement.duration && !isNaN(audioElement.duration) && audioElement.duration > 0) {
+            durationSpan.innerText = formatDuration(audioElement.duration);
+        }
+        if (!progressInterval) startProgressUpdater();
+    }
+    
+    function onAudioTimeUpdate() {
+        if (audioElement.duration && !isNaN(audioElement.duration) && audioElement.duration > 0) {
+            const percent = (audioElement.currentTime / audioElement.duration) * 100;
+            progressFill.style.width = `${percent}%`;
+            currentSpan.innerText = formatDuration(audioElement.currentTime);
+            durationSpan.innerText = formatDuration(audioElement.duration);
+        }
+    }
+    
+    // Toggle playlist visibility
+    function togglePlaylist() {
+        isPlaylistOpen = !isPlaylistOpen;
+        if (isPlaylistOpen) {
+            playlistContainer.classList.add('show');
+            toggleIcon.classList.add('open');
+        } else {
+            playlistContainer.classList.remove('show');
+            toggleIcon.classList.remove('open');
+        }
+    }
+    
+    // Build playlist UI
+    function buildPlaylistUI() {
+        playlistItemsDiv.innerHTML = '';
+        premiumPlaylist.forEach((track, idx) => {
+            const playlistItem = document.createElement('div');
+            playlistItem.className = 'playlist-item';
+            if (idx === currentTrackIdx) playlistItem.classList.add('active');
+            playlistItem.innerHTML = `
+                <img class="playlist-img" src="${track.cover}" alt="${track.title}">
+                <div class="playlist-info">
+                    <div class="playlist-song">${track.title}</div>
+                    <div class="playlist-artist">${track.artist}</div>
+                </div>
+                <div class="playlist-indicator">🎵</div>
+            `;
+            playlistItem.addEventListener('click', () => {
+                if (progressInterval) clearInterval(progressInterval);
+                if (currentTrackIdx === idx && isMusicPlaying) {
+                    if (audioElement.paused) {
+                        audioElement.play().then(() => {
+                            isMusicPlaying = true;
+                            updatePlayButtonUI();
+                            startProgressUpdater();
+                        }).catch(e => console.log(e));
+                    }
+                    return;
+                }
+                audioElement.pause();
+                isMusicPlaying = false;
+                currentTrackIdx = idx;
+                loadPremiumTrack(currentTrackIdx, true);
+            });
+            playlistItemsDiv.appendChild(playlistItem);
+        });
+    }
+    
+    function initPremiumPlayer() {
+        buildPlaylistUI();
+        loadPremiumTrack(0, false);
+        audioElement.volume = 0.75;
+        volumeControl.value = 0.75;
+        
+        playBtn.addEventListener('click', togglePlayPremium);
+        prevBtn.addEventListener('click', prevTrackPremium);
+        nextBtn.addEventListener('click', nextTrackPremium);
+        volumeControl.addEventListener('input', (e) => setPremiumVolume(e.target.value));
+        progressTrack.addEventListener('click', seekPremiumTrack);
+        playlistHeader.addEventListener('click', togglePlaylist);
+        
+        audioElement.addEventListener('loadedmetadata', onMetadataReady);
+        audioElement.addEventListener('timeupdate', onAudioTimeUpdate);
+        audioElement.addEventListener('ended', () => {
+            nextTrackPremium();
+        });
+        audioElement.addEventListener('play', () => {
+            isMusicPlaying = true;
+            updatePlayButtonUI();
+            startProgressUpdater();
+        });
+        audioElement.addEventListener('pause', () => {
+            isMusicPlaying = false;
+            updatePlayButtonUI();
+        });
+        audioElement.addEventListener('error', () => {
+            console.log("Audio error, skipping to next track");
+            if (premiumPlaylist.length > 1) nextTrackPremium();
+        });
+        
+        startProgressUpdater();
+        updatePlayButtonUI();
+        
+        // Initially playlist is closed
+        playlistContainer.classList.remove('show');
+        toggleIcon.classList.remove('open');
+        isPlaylistOpen = false;
+    }
+    
+    initPremiumPlayer();
+</script>
+</body>
+</html>
